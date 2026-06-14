@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Classificador de Frutas</title>
+    <style>
+        :root {
+            --bg: #fff6f8;
+            --card: rgba(255, 255, 255, 0.82);
+            --text: #4a1f2d;
+            --muted: #8c5a69;
+            --rose: #ff7aa2;
+            --red: #e84a5f;
+            --line: rgba(232, 74, 95, 0.15);
+            --shadow: 0 24px 60px rgba(176, 61, 90, 0.16);
+            --radius: 28px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 122, 162, 0.28), transparent 26%),
+                radial-gradient(circle at right 20%, rgba(232, 74, 95, 0.14), transparent 30%),
+                linear-gradient(180deg, #fffafc 0%, var(--bg) 100%);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .shell {
+            width: min(1100px, 100%);
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+        }
+
+        .hero, .panel {
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: var(--radius);
+            background: var(--card);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .hero {
+            padding: 34px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before, .hero::after {
+            content: "";
+            position: absolute;
+            border-radius: 999px;
+            opacity: 0.75;
+            pointer-events: none;
+        }
+
+        .hero::before {
+            width: 160px;
+            height: 160px;
+            right: -48px;
+            top: -36px;
+            background: radial-gradient(circle at 35% 35%, #ffd1dc, #ff91b3 72%, transparent 73%);
+        }
+
+        .hero::after {
+            width: 120px;
+            height: 120px;
+            left: -26px;
+            bottom: -20px;
+            background: radial-gradient(circle at 35% 35%, #ffe0e8, #ffb2c7 72%, transparent 73%);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: rgba(255, 122, 162, 0.14);
+            color: var(--red);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0 0 14px;
+            font-size: clamp(2.2rem, 4vw, 4rem);
+            line-height: 0.98;
+        }
+
+        .lead {
+            margin: 0;
+            max-width: 58ch;
+            color: var(--muted);
+            font-size: 1.03rem;
+            line-height: 1.65;
+        }
+
+        .hint-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 26px;
+        }
+
+        .hint {
+            padding: 16px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid var(--line);
+        }
+
+        .hint strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--red);
+        }
+
+        .panel {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .upload { display: grid; gap: 12px; }
+
+        .upload label {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .dropzone {
+            border: 1.5px dashed rgba(232, 74, 95, 0.35);
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 239, 244, 0.92));
+            padding: 20px;
+            display: grid;
+            gap: 14px;
+            justify-items: center;
+            text-align: center;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .dropzone.dragover {
+            transform: translateY(-2px);
+            border-color: rgba(232, 74, 95, 0.7);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 224, 232, 0.98));
+        }
+
+        .dropzone button, .actions button {
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            padding: 14px 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+        }
+
+        .dropzone button {
+            background: linear-gradient(135deg, var(--rose), var(--red));
+            color: white;
+            box-shadow: 0 12px 26px rgba(232, 74, 95, 0.28);
+        }
+
+        .dropzone button:hover, .actions button:hover { transform: translateY(-1px); }
+
+        .dropzone button:disabled, .actions button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        input[type="file"] { display: none; }
+
+        .preview {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 22px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid rgba(232, 74, 95, 0.12);
+            display: grid;
+            place-items: center;
+            position: relative;
+        }
+
+        .preview img, .preview canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .placeholder {
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .status {
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+
+        .result {
+            border-radius: 22px;
+            padding: 18px;
+            background: linear-gradient(135deg, rgba(255, 122, 162, 0.12), rgba(255, 255, 255, 0.94));
+            border: 1px solid rgba(232, 74, 95, 0.14);
+        }
+
+        .result h2 { margin: 0 0 8px; font-size: 1.1rem; }
+        .result-main { font-size: 2rem; font-weight: 900; color: var(--red); margin: 0 0 6px; }
+        .result-sub { color: var(--muted); margin: 0; }
+
+        .probabilities { display: grid; gap: 10px; }
+        .probability { display: grid; gap: 6px; }
+        .probability-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+        .bar { height: 12px; border-radius: 999px; background: rgba(232, 74, 95, 0.1); overflow: hidden; }
+        .bar > span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #ff9ab7, #e84a5f);
+            width: 0%;
+            transition: width 0.35s ease;
+        }
+
+        .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .secondary { background: white; color: var(--red); border: 1px solid rgba(232, 74, 95, 0.18) !important; }
+        .primary { background: linear-gradient(135deg, var(--rose), var(--red)); color: white; box-shadow: 0 12px 26px rgba(232, 74, 95, 0.28); }
+
+        @media (max-width: 920px) {
+            .shell { grid-template-columns: 1fr; }
+            .hint-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <section class="hero">
+            <div class="eyebrow">Classificador de frutas</div>
+            <h1>Envie uma foto e descubra se a fruta é banana, morango ou uva.</h1>
+            <p class="lead">
+                Esta página foi preparada para usar o seu modelo treinado do Teachable Machine diretamente no upload de imagens.
+                Basta selecionar uma foto da fruta e o resultado aparece na hora, com as probabilidades de cada classe.
+            </p>
+
+            <div class="hint-grid">
+                <div class="hint">
+                    <strong>Sem webcam</strong>
+                    Use somente fotos enviadas do computador ou celular.
+                </div>
+                <div class="hint">
+                    <strong>Resposta em tempo real</strong>
+                    O modelo roda assim que a imagem é carregada.
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="upload">
+                <label for="file-input">Selecionar imagem</label>
+                <div id="dropzone" class="dropzone">
+                    <div class="status" id="dropzone-text">Arraste uma imagem aqui ou clique no botão abaixo.</div>
+                    <button type="button" id="pick-button">Escolher arquivo</button>
+                    <input type="file" id="file-input" accept="image/*" />
+                </div>
+            </div>
+
+            <div class="preview" id="preview">
+                <div class="placeholder" id="placeholder">
+                    Sua imagem aparecerá aqui.
+                    <br />
+                    Depois disso, o modelo fará a classificação automaticamente.
+                </div>
+                <img id="preview-image" alt="Pré-visualização da imagem enviada" hidden />
+            </div>
+
+            <div class="actions">
+                <button type="button" class="primary" id="analyze-button" disabled>Classificar imagem</button>
+                <button type="button" class="secondary" id="clear-button" disabled>Limpar</button>
+            </div>
+
+            <div class="result">
+                <h2>Resultado</h2>
+                <p class="result-main" id="best-class">Carregue uma foto</p>
+                <p class="result-sub" id="result-detail">O modelo será carregado automaticamente ao abrir a página.</p>
+                <div class="probabilities" id="probabilities"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script>
+        const MODEL_URL = "./";
+        const labels = ["Morango", "Uva", "Banana"];
+
+        const fileInput = document.getElementById("file-input");
+        const pickButton = document.getElementById("pick-button");
+        const analyzeButton = document.getElementById("analyze-button");
+        const clearButton = document.getElementById("clear-button");
+        const dropzone = document.getElementById("dropzone");
+        const dropzoneText = document.getElementById("dropzone-text");
+        const previewImage = document.getElementById("preview-image");
+        const placeholder = document.getElementById("placeholder");
+        const bestClass = document.getElementById("best-class");
+        const resultDetail = document.getElementById("result-detail");
+        const probabilities = document.getElementById("probabilities");
+
+        let model = null;
+        let maxPredictions = 0;
+        let currentImage = null;
+        let isReady = false;
+
+        async function initModel() {
+            dropzoneText.textContent = "Carregando modelo...";
+            resultDetail.textContent = "Aguarde, estamos preparando o classificador.";
+
+            const modelURL = MODEL_URL + "model.json";
+            const metadataURL = MODEL_URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+            isReady = true;
+
+            renderProbabilitySkeleton();
+            dropzoneText.textContent = "Modelo pronto. Envie uma foto de fruta.";
+            resultDetail.textContent = "O modelo já está carregado e pronto para analisar imagens.";
+            analyzeButton.disabled = !currentImage;
+        }
+
+        function renderProbabilitySkeleton() {
+            probabilities.innerHTML = "";
+            labels.slice(0, maxPredictions || labels.length).forEach((label) => {
+                const row = document.createElement("div");
+                row.className = "probability";
+                row.innerHTML = `
+                    <div class="probability-head"><span>${label}</span><span>0%</span></div>
+                    <div class="bar"><span style="width: 0%"></span></div>
+                `;
+                probabilities.appendChild(row);
+            });
+        }
+
+        function setPreview(source) {
+            return new Promise((resolve, reject) => {
+                previewImage.onload = () => {
+                    previewImage.hidden = false;
+                    placeholder.hidden = true;
+                    clearButton.disabled = false;
+                    analyzeButton.disabled = !isReady;
+                    resolve();
+                };
+                previewImage.onerror = reject;
+                previewImage.src = source;
+            });
+        }
+
+        function clearState() {
+            currentImage = null;
+            fileInput.value = "";
+            previewImage.removeAttribute("src");
+            previewImage.hidden = true;
+            placeholder.hidden = false;
+            bestClass.textContent = "Carregue uma foto";
+            resultDetail.textContent = isReady ? "Selecione uma nova imagem para testar o modelo." : "O modelo ainda está carregando.";
+            probabilities.innerHTML = "";
+            renderProbabilitySkeleton();
+            clearButton.disabled = true;
+            analyzeButton.disabled = true;
+            dropzoneText.textContent = isReady ? "Arraste outra imagem ou clique no botão abaixo." : "Aguardando o modelo carregar...";
+        }
+
+        async function predictImage(imageElement) {
+            if (!model) {
+                return;
+            }
+
+            const predictions = await model.predict(imageElement);
+            const sorted = [...predictions].sort((left, right) => right.probability - left.probability);
+            const winner = sorted[0];
+
+            bestClass.textContent = winner.className;
+            resultDetail.textContent = `Confiança estimada: ${(winner.probability * 100).toFixed(1)}%`;
+
+            probabilities.innerHTML = "";
+            predictions.forEach((prediction) => {
+                const percent = prediction.probability * 100;
+                const row = document.createElement("div");
+                row.className = "probability";
+                row.innerHTML = `
+                    <div class="probability-head"><span>${prediction.className}</span><span>${percent.toFixed(1)}%</span></div>
+                    <div class="bar"><span style="width: ${percent}%"></span></div>
+                `;
+                probabilities.appendChild(row);
+            });
+        }
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith("image/")) {
+                dropzoneText.textContent = "Selecione um arquivo de imagem válido.";
+                return;
+            }
+
+            currentImage = file;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                await setPreview(reader.result);
+                dropzoneText.textContent = `Imagem pronta: ${file.name}`;
+                if (isReady) {
+                    await analyzeCurrentImage();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeCurrentImage() {
+            if (!currentImage || !isReady) {
+                return;
+            }
+
+            analyzeButton.disabled = true;
+            resultDetail.textContent = "Analisando a imagem...";
+
+            await predictImage(previewImage);
+
+            analyzeButton.disabled = false;
+        }
+
+        pickButton.addEventListener("click", () => fileInput.click());
+        analyzeButton.addEventListener("click", analyzeCurrentImage);
+        clearButton.addEventListener("click", clearState);
+
+        fileInput.addEventListener("change", (event) => {
+            const [file] = event.target.files;
+            handleFile(file);
+        });
+
+        dropzone.addEventListener("dragover", (event) => {
+            event.preventDefault();
+            dropzone.classList.add("dragover");
+        });
+
+        dropzone.addEventListener("dragleave", () => {
+            dropzone.classList.remove("dragover");
+        });
+
+        dropzone.addEventListener("drop", (event) => {
+            event.preventDefault();
+            dropzone.classList.remove("dragover");
+            const [file] = event.dataTransfer.files;
+            handleFile(file);
+        });
+
+        window.addEventListener("load", async () => {
+            renderProbabilitySkeleton();
+            try {
+                await initModel();
+            } catch (error) {
+                console.error(error);
+                dropzoneText.textContent = "Não foi possível carregar o modelo.";
+                resultDetail.textContent = "Confira se model.json, metadata.json e weights.bin estão na mesma pasta do HTML.";
+                bestClass.textContent = "Erro no carregamento";
+            }
+        });
+    </script>
+</body>
+</html>
